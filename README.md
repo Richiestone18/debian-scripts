@@ -1,53 +1,94 @@
 # debian-scripts
 
-Scripts de mantenimiento para Debian (probados en Debian 13 trixie, incluidas
-computadoras ARM64) del taller Richiestone.
+Scripts de mantenimiento para Debian del taller **Richiestone**.
+Probados en Debian 13 (trixie), x86_64 y ARM64.
+
+Cada script se ejecuta con `curl` y `sudo` en un solo comando, sin descargar nada a mano.
+
+## Scripts
+
+| Script | Para qué sirve |
+|---|---|
+| [autologin-debian.sh](#autologin-debiansh) | que la computadora entre sola, sin pedir contraseña |
+| [limpiar-kernels.sh](#limpiar-kernelssh) | borrar kernels viejos y sus dependencias |
+
+---
+
+## Cómo usar estos scripts
+
+Reglas que aplican a todos los comandos del README:
+
+- Cada bloque es un comando completo: se copia y se pega tal cual.
+- `--probar` simula y no cambia nada. Córrelo primero.
+- `--si` aplica sin preguntar. Es necesario cuando el script va por `curl`, porque
+  ahí no hay terminal para escribir la confirmación.
+- Hace falta `curl` e internet. Si no hay `curl`, cambia `curl -fsSL` por
+  `wget -qO-` en el mismo comando y funciona igual.
+- Por SSH, si `sudo` te pide contraseña, entra con `ssh -t usuario@equipo`; sin
+  terminal, `sudo` se queda esperando.
+- Para saber tu usuario: `whoami`.
+
+---
 
 ## autologin-debian.sh
 
 Deja al usuario entrando sin contraseña al iniciar. Detecta solo el gestor de
 inicio de sesión, respalda lo que toca y se puede revertir.
 
-| Gestor detectado | Dónde escribe |
-|---|---|
-| LightDM | `/etc/lightdm/lightdm.conf.d/50-autologin.conf` |
-| GDM3 | `AutomaticLoginEnable` / `AutomaticLogin` en `/etc/gdm3/daemon.conf` |
-| SDDM | `/etc/sddm.conf.d/autologin.conf` |
-| LXDM | `autologin=` en `/etc/lxdm/lxdm.conf` |
-| Ly | `auto_login_user` en `/etc/ly/config.ini` |
-| greetd | `[initial_session]` en `/etc/greetd/config.toml` |
-| Sin gestor gráfico | `getty@tty1` (autologin en consola) |
+### Ver el gestor y la configuración actual
 
-Respaldos en `/var/backups/autologin-debian/`, registro de cambios en
-`/var/lib/autologin-debian/estado`.
-
-### Uso con curl (un solo comando)
-
-Simular primero, sin tocar nada:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- --probar
-```
-
-Aplicar con el usuario que ejecutó sudo:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash
-```
-
-Usuario o sesión explícitos:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- ricardo --sesion mate
-```
-
-Ver la configuración actual:
+Muestra el gestor detectado, el usuario, la sesión de escritorio y los archivos
+de autologin que existan. No cambia nada.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- --estado
 ```
 
-Revertir lo aplicado:
+### Simular el cambio
+
+Enseña el archivo que crearía o modificaría, sin escribirlo.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- --probar
+```
+
+### Aplicar con el usuario que ejecutó sudo
+
+Es el caso normal cuando entras a la PC con tu propio usuario.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash
+```
+
+### Aplicar con un usuario específico
+
+Cambia `NOMBRE_USUARIO` por el usuario real, por ejemplo `ricardo`.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- NOMBRE_USUARIO
+```
+
+### Aplicar con usuario y sesión específicos
+
+Úsalo cuando hay varias sesiones instaladas (MATE, XFCE, Plasma...).
+Puedes ver las disponibles con `ls /usr/share/xsessions`.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- NOMBRE_USUARIO --sesion mate
+```
+
+### Aplicar y reiniciar el gestor de una vez
+
+Hace efecto inmediato, sin reiniciar la computadora. Cierra la sesión gráfica que
+esté abierta en ese momento.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- NOMBRE_USUARIO --reiniciar
+```
+
+### Revertir todo lo aplicado
+
+Restaura los archivos originales desde el respaldo y borra lo que el script creó.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- --quitar
@@ -55,75 +96,190 @@ curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/a
 
 ### Instalar como comando
 
+Baja el script una sola vez y lo deja en `/usr/local/sbin/autologin-debian`.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/install-autologin.sh | sudo bash
+```
+
+Ya instalado, estos son los comandos:
+
+```bash
 sudo autologin-debian --probar
 ```
 
-Después queda en `/usr/local/sbin/autologin-debian`.
-
-### En otra computadora
-
-Si no hay nadie con sesión abierta (o entras por SSH como root), el script usa al
-único usuario humano del equipo. Si hay varios, indica cuál:
-
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- juan --sesion mate
+sudo autologin-debian
 ```
 
-- Desde SSH con un sudo que pide contraseña, usa `ssh -t` o entra como root; un
-  `ssh host 'curl ... | sudo bash'` sin TTY se queda esperando a sudo.
-- Si la PC no tiene internet, copia el archivo y córrelo local:
-
 ```bash
-scp autologin-debian.sh usuario@pc:/tmp/
-ssh -t usuario@pc 'sudo bash /tmp/autologin-debian.sh --probar'
+sudo autologin-debian --estado
 ```
 
-- Si no hay `curl` pero sí `wget`:
-
 ```bash
-wget -qO- https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- --probar
+sudo autologin-debian --quitar
 ```
 
-### limpiar-kernels.sh
+### Qué gestores detecta y dónde escribe
 
-Cuenta los kernels instalados y quita los viejos con sus headers y dependencias,
-sin tocar nunca el kernel en uso y dejando uno de respaldo.
+| Gestor | Archivo que toca |
+|---|---|
+| LightDM | `/etc/lightdm/lightdm.conf.d/50-autologin.conf` |
+| GDM3 | `AutomaticLoginEnable` y `AutomaticLogin` en `/etc/gdm3/daemon.conf` |
+| SDDM | `/etc/sddm.conf.d/autologin.conf` |
+| LXDM | `autologin=` en `/etc/lxdm/lxdm.conf` |
+| Ly | `auto_login_user` en `/etc/ly/config.ini` |
+| greetd | `[initial_session]` en `/etc/greetd/config.toml` |
+| Sin gestor gráfico | autologin en la consola (tty1) |
+
+Respaldos en `/var/backups/autologin-debian/`. Registro de cambios en
+`/var/lib/autologin-debian/estado`.
+
+### Notas
+
+- LightDM necesita `autologin-user-timeout=0`; el script lo pone. Si existe el
+  grupo `nopasswdlogin`, agrega al usuario.
+- Si hay varias sesiones y no indicas `--sesion` con SDDM, usa la última recordada.
+- Cuando no hay ningún gestor gráfico, configura autologin en tty1. En un servidor
+  eso baja la seguridad: úsalo solo en equipos de confianza.
+- Si hay varios usuarios humanos y no pasas el nombre, el script se detiene y te
+  dice cuáles son, en vez de adivinar.
+
+---
+
+## limpiar-kernels.sh
+
+Cuenta los kernels instalados y quita los viejos con sus headers y dependencias.
+Nunca toca el kernel que está corriendo y deja uno de respaldo.
+
+### Ver cuántos kernels hay
+
+Lista las versiones instaladas, su tamaño en `/boot` y cuál está en uso.
+No borra nada.
 
 ```bash
-# solo ver cuántos hay
 curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/limpiar-kernels.sh | sudo bash -s -- --lista
-
-# simular la limpieza (conserva 2: el actual y uno anterior)
-curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/limpiar-kernels.sh | sudo bash -s -- --probar
-
-# aplicar sin preguntar
-curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/limpiar-kernels.sh | sudo bash -s -- --si
-
-# conservar 3 kernels y preguntar antes
-curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/limpiar-kernels.sh | sudo bash -s -- --conservar 3
 ```
 
-Qué hace:
+### Simular la limpieza
 
-- Lista `linux-image-<versión>-<arch>` con su tamaño en `/boot` y marca el que está
-  corriendo.
-- Conserva el kernel en uso y los N más nuevos (`--conservar`, por defecto 2).
-- Purga imagen, headers propios y headers comunes de cada versión que se va, y
-  luego `apt-get autoremove --purge` para kbuild y compiladores huérfanos.
-- Antes de borrar muestra la simulación de apt (paquetes y MB que se liberan) y
-  pide confirmación salvo con `--si`.
-- Marca manual el meta `linux-image-<arch>` para que sigan llegando kernels nuevos.
-- En equipos con kernel propio de la imagen (ARM, kernel compilado a mano) avisa y
-  no toca nada.
+Muestra qué kernels se quedarían, qué paquetes se purgarían y cuánto espacio se
+liberaría. No borra nada.
 
-## Notas
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/limpiar-kernels.sh | sudo bash -s -- --probar
+```
 
-- LightDM necesita `autologin-user-timeout=0` y conviene tener al usuario en el
-  grupo `nopasswdlogin`; el script lo agrega si el grupo existe.
-- El script no reinicia el gestor solo: usa `--reiniciar` si quieres probarlo de
-  inmediato (cierra la sesión gráfica abierta).
-- Con SDDM, si hay varias sesiones instaladas, indica `--sesion`.
-- Sin entorno gráfico configura autologin en tty1; en un servidor eso baja la
-  seguridad, úsalo solo en equipos de confianza.
+### Aplicar sin preguntar
+
+Quita los kernels viejos conservando 2: el que está en uso y uno anterior.
+Es el modo para usar por `curl`.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/limpiar-kernels.sh | sudo bash -s -- --si
+```
+
+### Aplicar preguntando antes
+
+Solo funciona con el script en disco (no por `curl`). Pide escribir `SI`.
+
+```bash
+sudo bash limpiar-kernels.sh
+```
+
+### Conservar más kernels
+
+Primero simula con el número que quieras:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/limpiar-kernels.sh | sudo bash -s -- --conservar 3 --probar
+```
+
+Si te parece bien, aplica con el mismo número:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/limpiar-kernels.sh | sudo bash -s -- --conservar 3 --si
+```
+
+### Instalar como comando
+
+Deja el script en `/usr/local/sbin/limpiar-kernels`.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/install-limpiar-kernels.sh | sudo bash
+```
+
+Ya instalado, estos son los comandos:
+
+```bash
+sudo limpiar-kernels --lista
+```
+
+```bash
+sudo limpiar-kernels --probar
+```
+
+```bash
+sudo limpiar-kernels --si
+```
+
+```bash
+sudo limpiar-kernels --conservar 3 --probar
+```
+
+### Qué conserva y qué borra
+
+Conserva siempre el kernel en uso y los más nuevos hasta llegar a N
+(`--conservar`, por defecto 2). De cada versión que sale purga:
+
+- `linux-image-<versión>-<arch>`
+- `linux-headers-<versión>-<arch>`
+- `linux-headers-<base>-common`
+
+Al final corre `apt-get autoremove --purge` para llevarse `linux-kbuild` y los
+compiladores que ya no se necesitan. También marca manual el meta
+`linux-image-<arch>` para que sigan llegando kernels nuevos.
+
+### Notas
+
+- Antes de borrar muestra la simulación de apt con los MB que se liberan.
+- Después corre `update-grub` y te enseña el espacio libre en `/boot` y en `/`.
+- En equipos con kernel propio de la imagen (ARM, kernel compilado a mano) avisa
+  que no hay kernels versionados y no toca nada. En esta Orange Pi, por ejemplo,
+  el kernel es `linux-image-next-sun60iw2` y `/boot/uImage`.
+- Si tienes módulos de terceros (DKMS), conservar un kernel anterior te salva si
+  el nuevo falla.
+
+---
+
+## Problemas comunes
+
+### `sudo: a terminal is required to read the password`
+
+Entra por SSH con `ssh -t usuario@equipo`, o hazlo como root.
+
+### `sin terminal para confirmar; vuelve a correrlo con --si`
+
+Es el aviso de `limpiar-kernels` cuando va por `curl`. Agrega `--si` al final.
+
+### `curl: command not found`
+
+Usa `wget`:
+
+```bash
+wget -qO- https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/limpiar-kernels.sh | sudo bash -s -- --probar
+```
+
+### El autologin no se ve al reiniciar
+
+Revisa que el gestor esté habilitado (`systemctl is-enabled lightdm`) y que el
+archivo que muestra `--estado` tenga el usuario correcto. Con `--reiniciar` se
+prueba sin apagar la computadora.
+
+### Quiero revisar antes de ejecutar
+
+Descarga el archivo y léelo:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/limpiar-kernels.sh
+```
