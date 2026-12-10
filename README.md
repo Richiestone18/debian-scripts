@@ -86,7 +86,39 @@ ssh -t usuario@pc 'sudo bash /tmp/autologin-debian.sh --probar'
 wget -qO- https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- --probar
 ```
 
-### Notas
+### limpiar-kernels.sh
+
+Cuenta los kernels instalados y quita los viejos con sus headers y dependencias,
+sin tocar nunca el kernel en uso y dejando uno de respaldo.
+
+```bash
+# solo ver cuántos hay
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/limpiar-kernels.sh | sudo bash -s -- --lista
+
+# simular la limpieza (conserva 2: el actual y uno anterior)
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/limpiar-kernels.sh | sudo bash -s -- --probar
+
+# aplicar sin preguntar
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/limpiar-kernels.sh | sudo bash -s -- --si
+
+# conservar 3 kernels y preguntar antes
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/limpiar-kernels.sh | sudo bash -s -- --conservar 3
+```
+
+Qué hace:
+
+- Lista `linux-image-<versión>-<arch>` con su tamaño en `/boot` y marca el que está
+  corriendo.
+- Conserva el kernel en uso y los N más nuevos (`--conservar`, por defecto 2).
+- Purga imagen, headers propios y headers comunes de cada versión que se va, y
+  luego `apt-get autoremove --purge` para kbuild y compiladores huérfanos.
+- Antes de borrar muestra la simulación de apt (paquetes y MB que se liberan) y
+  pide confirmación salvo con `--si`.
+- Marca manual el meta `linux-image-<arch>` para que sigan llegando kernels nuevos.
+- En equipos con kernel propio de la imagen (ARM, kernel compilado a mano) avisa y
+  no toca nada.
+
+## Notas
 
 - LightDM necesita `autologin-user-timeout=0` y conviene tener al usuario en el
   grupo `nopasswdlogin`; el script lo agrega si el grupo existe.
