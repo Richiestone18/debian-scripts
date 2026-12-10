@@ -178,7 +178,15 @@ if ((${#KERNELS[@]} == 0)); then
   echo
   echo "  Kernel corriendo: $RUNNING"
   echo "  Archivos en /boot:"
-  ls -1 /boot/vmlinuz-* /boot/Image* /boot/uImage* 2>/dev/null | sed 's/^/    /' || echo "    (sin vmlinuz, Image ni uImage en /boot)"
+  archivos_boot=()
+  shopt -s nullglob
+  archivos_boot=(/boot/vmlinuz-* /boot/Image* /boot/uImage*)
+  shopt -u nullglob
+  if ((${#archivos_boot[@]})); then
+    printf '    %s\n' "${archivos_boot[@]}"
+  else
+    echo "    (sin vmlinuz, Image ni uImage en /boot)"
+  fi
   trap - ERR
   exit 0
 fi
