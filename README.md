@@ -1,0 +1,73 @@
+# debian-scripts
+
+Scripts de mantenimiento para Debian (probados en Debian 13 trixie, incluidas
+computadoras ARM64) del taller Richiestone.
+
+## autologin-debian.sh
+
+Deja al usuario entrando sin contraseña al iniciar. Detecta solo el gestor de
+inicio de sesión, respalda lo que toca y se puede revertir.
+
+| Gestor detectado | Dónde escribe |
+|---|---|
+| LightDM | `/etc/lightdm/lightdm.conf.d/50-autologin.conf` |
+| GDM3 | `AutomaticLoginEnable` / `AutomaticLogin` en `/etc/gdm3/daemon.conf` |
+| SDDM | `/etc/sddm.conf.d/autologin.conf` |
+| LXDM | `autologin=` en `/etc/lxdm/lxdm.conf` |
+| Ly | `auto_login_user` en `/etc/ly/config.ini` |
+| greetd | `[initial_session]` en `/etc/greetd/config.toml` |
+| Sin gestor gráfico | `getty@tty1` (autologin en consola) |
+
+Respaldos en `/var/backups/autologin-debian/`, registro de cambios en
+`/var/lib/autologin-debian/estado`.
+
+### Uso con curl (un solo comando)
+
+Simular primero, sin tocar nada:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- --probar
+```
+
+Aplicar con el usuario que ejecutó sudo:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash
+```
+
+Usuario o sesión explícitos:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- ricardo --sesion mate
+```
+
+Ver la configuración actual:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- --estado
+```
+
+Revertir lo aplicado:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- --quitar
+```
+
+### Instalar como comando
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/install-autologin.sh | sudo bash
+sudo autologin-debian --probar
+```
+
+Después queda en `/usr/local/sbin/autologin-debian`.
+
+### Notas
+
+- LightDM necesita `autologin-user-timeout=0` y conviene tener al usuario en el
+  grupo `nopasswdlogin`; el script lo agrega si el grupo existe.
+- El script no reinicia el gestor solo: usa `--reiniciar` si quieres probarlo de
+  inmediato (cierra la sesión gráfica abierta).
+- Con SDDM, si hay varias sesiones instaladas, indica `--sesion`.
+- Sin entorno gráfico configura autologin en tty1; en un servidor eso baja la
+  seguridad, úsalo solo en equipos de confianza.
