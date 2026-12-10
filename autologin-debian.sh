@@ -40,6 +40,7 @@ ETC="${RAIZ}/etc"
 BKPDIR="${RAIZ}/var/backups/autologin-debian"
 ESTADODIR="${RAIZ}/var/lib/autologin-debian"
 ESTADO="${ESTADODIR}/estado"
+PASSWD_FILE="${AUTOLOGIN_PASSWD:-/etc/passwd}"
 
 # --- Colores ----------------------------------------------------------------
 if [ -t 1 ]; then
@@ -52,7 +53,7 @@ info()  { echo "${C_AZUL}==>${C_FIN} $*"; }
 ok()    { echo "${C_VERDE}  ✓${C_FIN} $*"; }
 aviso() { echo "${C_AMA}  !${C_FIN} $*" >&2; }
 error() { echo "${C_ROJO}[ERROR]${C_FIN} $*" >&2; }
-morir() { error "$*"; exit 1; }
+morir() { error "$*"; trap - ERR; exit 1; }
 
 # --- Opciones ---------------------------------------------------------------
 DRY=0
@@ -320,8 +321,24 @@ detectar_usuario() {
     if [ -z "$u" ]; then
       u=$(who 2>/dev/null | awk 'NR == 1 {print $1}' || true)
     fi
+    if [ -z "$u" ]; then
+      # Sin sesión abierta (uso típico por SSH en otra computadora):
+      # si hay un solo usuario humano, ese es.
+      local candidatos=()
+      while IFS=: read -r nombre _ uid _ _ home shell; do
+        if [ "$uid" -ge 1000 ] && [ "$uid" -lt 65000 ] && [ -d "$home" ] \
+           && [ "$shell" != "/usr/sbin/nologin" ] && [ "$shell" != "/bin/false" ]; then
+          candidatos+=("$nombre")
+        fi
+      done < "$PASSWD_FILE"
+      if ((${#candidatos[@]} == 1)); then
+        u="${candidatos[0]}"
+      elif ((${#candidatos[@]} > 1)); then
+        morir "hay varios usuarios humanos ($(printf '%s ' "${candidatos[@]}")); indica cuál: $CMD_BASE <usuario>"
+      fi
+    fi
   fi
-  [ -n "$u" ] || morir "no pude detectar el usuario; pásalo: sudo $0 <usuario>"
+  [ -n "$u" ] || morir "no pude detectar el usuario; pásalo: $CMD_BASE <usuario>"
   id -u "$u" >/dev/null 2>&1 || morir "el usuario '$u' no existe en este equipo"
   printf '%s\n' "$u"
 }
@@ -556,7 +573,9 @@ case "$ACCION" in
 esac
 
 DM=$(detectar_dm)
-USUARIO_DETECTADO=$(detectar_usuario)
+if ! USUARIO_DETECTADO=$(detectar_usuario); then
+  exit 1
+fi
 SESION_DETECTADA=$(detectar_sesion "$USUARIO_DETECTADO")
 
 info "Gestor de inicio de sesión: ${C_VERDE}${DM}${C_FIN}"

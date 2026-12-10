@@ -62,6 +62,30 @@ sudo autologin-debian --probar
 
 Después queda en `/usr/local/sbin/autologin-debian`.
 
+### En otra computadora
+
+Si no hay nadie con sesión abierta (o entras por SSH como root), el script usa al
+único usuario humano del equipo. Si hay varios, indica cuál:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- juan --sesion mate
+```
+
+- Desde SSH con un sudo que pide contraseña, usa `ssh -t` o entra como root; un
+  `ssh host 'curl ... | sudo bash'` sin TTY se queda esperando a sudo.
+- Si la PC no tiene internet, copia el archivo y córrelo local:
+
+```bash
+scp autologin-debian.sh usuario@pc:/tmp/
+ssh -t usuario@pc 'sudo bash /tmp/autologin-debian.sh --probar'
+```
+
+- Si no hay `curl` pero sí `wget`:
+
+```bash
+wget -qO- https://raw.githubusercontent.com/Richiestone18/debian-scripts/main/autologin-debian.sh | sudo bash -s -- --probar
+```
+
 ### Notas
 
 - LightDM necesita `autologin-user-timeout=0` y conviene tener al usuario en el
