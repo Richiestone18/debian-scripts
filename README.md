@@ -9,8 +9,8 @@ Cada script se ejecuta con `curl` y `sudo` en un solo comando, sin descargar nad
 
 | Script | Para qué sirve |
 |---|---|
-| [autologin-debian.sh](#autologin-debiansh) | que la computadora entre sola, sin pedir contraseña |
-| [limpiar-kernels.sh](#limpiar-kernelssh) | borrar kernels viejos y sus dependencias |
+| [autologin-debian.sh](#user-content-autologin-debiansh) | que la computadora entre sola, sin pedir contraseña |
+| [limpiar-kernels.sh](#user-content-limpiar-kernelssh) | borrar kernels viejos y sus dependencias |
 
 ---
 
